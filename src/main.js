@@ -8,6 +8,7 @@ import {
   sessionToBackend,
 } from './time.js';
 import { cameraLifecycle } from './camera.js';
+import { saveFile, canvasBlob } from './download.js';
 import {
   pendingAttempt,
   beginAttempt,
@@ -60,7 +61,7 @@ const esc = (v) =>
       ],
   );
 const field = (label, name, type = 'text', extra = '') =>
-  `<label>${label}<input name="${name}" type="${type}" ${extra} required></label>`;
+  `<label>${label}<input id="${name}" name="${name}" type="${type}" autocapitalize="none" autocorrect="off" spellcheck="false" ${extra} required></label>`;
 function applyBranding() {
   const style = document.documentElement.style;
   style.setProperty('--brand-primary', branding.primary_color);
@@ -508,10 +509,7 @@ async function showQr(s) {
       ctx.letterSpacing = '2px';
       ctx.fillText('YOUNG LEADERSHIP PROGRAM', width / 2, height - padding - 22);
       ctx.letterSpacing = '0px';
-      const a = document.createElement('a');
-      a.download = `ylp-${s.session_id}.png`;
-      a.href = exportCanvas.toDataURL('image/png');
-      a.click();
+      await saveFile(await canvasBlob(exportCanvas), `ylp-${s.session_id}.png`);
     } catch (error) {
       notice(error.message || 'Could not prepare the QR download.');
     } finally {
@@ -802,15 +800,15 @@ function reports() {
 
   filtersEl.oninput = update;
   filtersEl.onsubmit = (e) => e.preventDefault();
-  document.querySelector('#export').onclick = () => {
-    const u = URL.createObjectURL(
+  document.querySelector('#export').onclick = async () => {
+    try {
+      await saveFile(
         new Blob([csv(current)], { type: 'text/csv;charset=utf-8;' }),
-      ),
-      a = document.createElement('a');
-    a.href = u;
-    a.download = 'sifer-lab-attendance.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 1000);
+        'sifer-lab-attendance.csv',
+      );
+    } catch (error) {
+      notice(error.message || 'Could not prepare the CSV download.');
+    }
   };
   update();
 }

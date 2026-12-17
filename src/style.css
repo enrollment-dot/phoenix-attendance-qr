@@ -411,6 +411,7 @@ label {
 }
 input,
 select {
+  font-size: 16px;
   width: 100%;
   min-width: 0;
   min-height: 48px;
